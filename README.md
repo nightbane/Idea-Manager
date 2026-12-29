@@ -30,10 +30,20 @@ The app starts again after a reboot, as long as Docker itself starts at boot.
 `docker compose down` stops the app and keeps your data. Adding `-v` deletes the
 data too.
 
-To reach it from other devices, forward the port with a VPN running on the host,
-for example `tailscale serve 4000`. The app has no login, so do not put it on a
-public network. The API sends no CORS headers, so browsers do not let other
-websites use it.
+To reach it from other devices, forward the port with a VPN running on the host.
+With Tailscale:
+
+```sh
+tailscale serve --bg --https=4000 4000
+```
+
+This serves the app at `https://<machine>.<tailnet>.ts.net:4000`, to your tailnet
+only. Keep `--https=4000`: without it, Tailscale uses port 443 and replaces
+whatever is already served there.
+
+The app has no login, so anyone who can reach it can change everything. Do not
+put it on a public network. The API sends no CORS headers, so browsers do not let
+other websites use it.
 
 ## Rules
 
