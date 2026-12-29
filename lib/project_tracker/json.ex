@@ -11,7 +11,7 @@ defmodule ProjectTracker.JSON do
       :id,
       :title,
       :priority,
-      :category,
+      :categories,
       :parent_id,
       :status,
       :last_touched_at,

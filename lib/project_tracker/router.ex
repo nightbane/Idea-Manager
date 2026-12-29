@@ -17,7 +17,7 @@ defmodule ProjectTracker.Router do
   plug Plug.Static,
     at: "/",
     from: {:project_tracker, "priv/static"},
-    only: ~w(index.html app.js style.css)
+    only: ~w(index.html project.html common.js index.js project.js style.css)
 
   plug Plug.Logger, log: :debug
   plug :match
@@ -25,9 +25,12 @@ defmodule ProjectTracker.Router do
   plug :dispatch
 
   get "/" do
-    conn
-    |> put_resp_content_type("text/html")
-    |> send_file(200, Application.app_dir(:project_tracker, "priv/static/index.html"))
+    page(conn, "index.html")
+  end
+
+  # The page itself loads the project and reports an unknown id.
+  get "/projects/:_id" do
+    page(conn, "project.html")
   end
 
   get "/api/projects" do
@@ -143,6 +146,12 @@ defmodule ProjectTracker.Router do
   @impl Plug.ErrorHandler
   def handle_errors(conn, _assigns) do
     error(conn, conn.status, Plug.Conn.Status.reason_phrase(conn.status))
+  end
+
+  defp page(conn, file) do
+    conn
+    |> put_resp_content_type("text/html")
+    |> send_file(200, Application.app_dir(:project_tracker, "priv/static/" <> file))
   end
 
   defp respond(conn, status, {:ok, %Project{} = project}),

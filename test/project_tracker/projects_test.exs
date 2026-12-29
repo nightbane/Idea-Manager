@@ -41,6 +41,30 @@ defmodule ProjectTracker.ProjectsTest do
     end
   end
 
+  describe "categories" do
+    test "default to none and are saved in order" do
+      assert project_fixture().categories == []
+
+      project = project_fixture(%{categories: ["Work", "Home"]})
+      assert Projects.get_project(project.id).categories == ["Work", "Home"]
+    end
+
+    test "are trimmed, split on commas and stripped of blanks and repeats" do
+      project = project_fixture(%{categories: [" Work ", "", "work", "Home, Garden", nil]})
+      assert project.categories == ["Work", "Home", "Garden"]
+    end
+
+    test "can be cleared" do
+      project = project_fixture(%{categories: ["Work"]})
+      assert {:ok, %{categories: []}} = Projects.update_project(project, %{categories: []})
+      assert Projects.get_project(project.id).categories == []
+    end
+
+    test "must be a list" do
+      assert {:error, _} = Projects.update_project(project_fixture(), %{categories: "Work"})
+    end
+  end
+
   describe "one-level nesting" do
     setup do
       parent = project_fixture()
@@ -130,17 +154,14 @@ defmodule ProjectTracker.ProjectsTest do
       assert Enum.map(Projects.list_projects(dir: :asc), & &1.priority) == [2, 5, 9]
     end
 
-    test "sorts by category ignoring case, with uncategorised projects last" do
-      for category <- [nil, "work", "Home"], do: project_fixture(%{category: category})
+    test "sorts by first category ignoring case, with uncategorised projects last" do
+      for categories <- [[], ["work", "Admin"], ["Home"]] do
+        project_fixture(%{categories: categories})
+      end
 
-      assert Enum.map(Projects.list_projects(sort: :category), & &1.category) == [
-               "Home",
-               "work",
-               nil
-             ]
-
-      assert Enum.map(Projects.list_projects(sort: :category, dir: :desc), & &1.category) ==
-               ["work", "Home", nil]
+      list = fn opts -> Enum.map(Projects.list_projects(opts), & &1.categories) end
+      assert list.(sort: :category) == [["Home"], ["work", "Admin"], []]
+      assert list.(sort: :category, dir: :desc) == [["work", "Admin"], ["Home"], []]
     end
 
     test "changing a task moves its project to the front of the updated_at sort" do

@@ -16,9 +16,13 @@ defmodule ProjectTracker.RouterTest do
   describe "projects" do
     test "POST creates a project" do
       assert {201, %{"project" => project}} =
-               request(:post, "/api/projects", %{title: "New", priority: 7, category: "Home"})
+               request(:post, "/api/projects", %{
+                 title: "New",
+                 priority: 7,
+                 categories: ["Home", "Work"]
+               })
 
-      assert %{"title" => "New", "priority" => 7, "category" => "Home"} = project
+      assert %{"title" => "New", "priority" => 7, "categories" => ["Home", "Work"]} = project
       assert %{"status" => "active", "parent_id" => nil} = project
       assert is_binary(project["last_touched_at"])
     end
@@ -164,7 +168,7 @@ defmodule ProjectTracker.RouterTest do
   end
 
   test "serves the UI" do
-    for path <- ~w(/ /index.html /app.js /style.css) do
+    for path <- ~w(/ /projects/1 /common.js /index.js /project.js /style.css) do
       assert %{status: 200} = conn(:get, path) |> Router.call(Router.init([]))
     end
 

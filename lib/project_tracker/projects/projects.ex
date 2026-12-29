@@ -93,11 +93,11 @@ defmodule ProjectTracker.Projects do
   defp default_dir(:category), do: :asc
   defp default_dir(_sort), do: :desc
 
-  # Projects without a category go last in either direction.
+  # Sorts by first category. Projects without one go last in either direction.
   defp sort_by(query, :category, dir) do
     order_by(query, [p], [
-      {:asc, is_nil(p.category)},
-      {^dir, fragment("lower(?)", p.category)},
+      {:asc, p.categories == ^[]},
+      {^dir, fragment("lower(json_extract(?, '$[0]'))", p.categories)},
       {:desc, p.priority},
       {:asc, p.id}
     ])

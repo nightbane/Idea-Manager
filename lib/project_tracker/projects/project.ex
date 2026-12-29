@@ -16,7 +16,7 @@ defmodule ProjectTracker.Projects.Project do
   schema "projects" do
     field :title, :string
     field :priority, :integer
-    field :category, :string
+    field :categories, {:array, :string}, default: []
     field :status, :string, default: "active"
     field :last_touched_at, :utc_datetime_usec
 
@@ -31,7 +31,8 @@ defmodule ProjectTracker.Projects.Project do
 
   def changeset(project, attrs) do
     project
-    |> cast(attrs, [:title, :priority, :category, :parent_id, :status])
+    |> cast(attrs, [:title, :priority, :categories, :parent_id, :status])
+    |> update_change(:categories, &clean_categories/1)
     |> validate_required([:title, :priority, :status])
     |> validate_number(:priority, greater_than_or_equal_to: 1, less_than_or_equal_to: 10)
     |> validate_number(:parent_id, greater_than: 0, less_than_or_equal_to: @max_id)
@@ -39,6 +40,18 @@ defmodule ProjectTracker.Projects.Project do
       message: "must be one of: #{Enum.join(@statuses, ", ")}"
     )
     |> touch()
+  end
+
+  # Trims names and drops blanks and repeats. The UI enters categories as a
+  # comma-separated list, so a comma always separates two names.
+  defp clean_categories(nil), do: []
+
+  defp clean_categories(names) do
+    names
+    |> Enum.flat_map(&String.split(&1 || "", ","))
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.uniq_by(&String.downcase/1)
   end
 
   # An update that changes nothing should not count as activity.

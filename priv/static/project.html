@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Idea Manager</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/common.js" defer></script>
+    <script src="/project.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="home">← Idea Manager</a>
+    </header>
+
+    <main>
+      <p id="error" role="alert" hidden></p>
+
+      <div id="project" hidden>
+        <p id="parent" class="meta"></p>
+        <div class="title-row">
+          <h1 id="title"></h1>
+          <button type="button" id="edit">Edit</button>
+          <button type="button" id="delete" class="danger">Delete</button>
+        </div>
+        <p id="badges" class="badges"></p>
+
+        <section>
+          <h2>Tasks</h2>
+          <ul id="tasks" class="tasks"></ul>
+          <form id="task-form" class="add-row">
+            <input name="description" aria-label="New task" placeholder="New task" required autocomplete="off">
+            <button type="submit">Add Task</button>
+          </form>
+        </section>
+
+        <section id="sub-projects-section">
+          <div class="title-row">
+            <h2>Sub-projects</h2>
+            <button type="button" id="add-sub-project">Add Sub-project</button>
+          </div>
+          <p id="no-sub-projects" class="meta">No sub-projects yet.</p>
+          <ul id="sub-projects" class="projects"></ul>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
