@@ -1,87 +1,75 @@
-```
-You are a software engineer tasked with extending an existing Elixir + Plug project‑tracker application.
-
-The repository layout is:
-
-- mix.exs, config/, lib/project_tracker/
-  - application.ex
-  - repo.ex
-  - router.ex
-  - projects/
-      - project.ex
-      - projects.ex
-  - tasks/
-      - task.ex
-      - tasks.ex
-- priv/repo/migrations/ (existing migrations)
-- priv/static/
-  - index.html
-  - app.js
-- Dockerfile (multi‑stage)
-- tailscale-compose.yml
-
-Current functionality:
-* Projects have title, category, priority (1‑10), optional parent_id (sub‑project), timestamps.
-* Tasks belong to a project.
-* Simple CRUD API under /api/*.
-* Front‑end lists projects, filters by priority, can add tasks, toggle task status.
-* Docker container runs the server and a Tailscale side‑car.
-
-**New requirements** (see spec.md for full description):
-1. Add a `status` column to the `projects` table. Allowed values: `"active"`, `"on_hold"`, `"completed"`. Default `"active"`.
-2. Enforce *one‑level* sub‑project nesting: a project may have sub‑projects, but a sub‑project cannot itself have children.
-3. Expose the status field through the API (create, patch, list, filter).
-4. Update the front‑end to display a status badge, allow changing status via a dropdown, and add a global status filter control.
-5. Add a parent selector that only lists top‑level projects when creating a sub‑project.
-6. Add unit/integration tests for the new behavior.
-7. Ensure the Docker image runs the new migration automatically (no code change needed beyond the migration file).
-
-**Your task** is to generate **all code changes** needed to satisfy the above, including:
-
-- A new migration file implementing the column addition and the trigger enforcing one‑level depth.
-- Updates to `ProjectTracker.Projects.Project` schema and changeset (add `status`, validation).
-- Updates to `ProjectTracker.Projects` context: status filter in `list_projects/1`.
-- Updates to `ProjectTracker.Router` to accept `status` query param on GET, and to permit `status` in POST/PATCH bodies.
-- Front‑end changes:
-  * `index.html` – add status badge markup, status filter dropdown, parent selector UI.
-  * `app.js` – modify `loadProjects` to include status filter, add listener for `.status-select`, render status badge with appropriate CSS class, populate parent selector with only top‑level projects.
-  * Add minimal CSS classes for badge colors.
-- Add a test file `test/project_tracker/projects_test.exs` covering:
-  * Creating a project with default status.
-  * Rejecting an illegal sub‑project nesting.
-  * Filtering by status via API.
-  * Updating status.
-- Update `README.md` (if present) with a brief note about the new field and rule.
-- Ensure the Dockerfile does **not** need modification (migration runs automatically).
-
-**Constraints & style guidelines**:
-* Follow existing code style (snake_case, Ecto conventions, Plug routing pattern).
-* Use `Jason` for JSON encoding/decoding (already in the project).
-* Keep the trigger SQL as shown in the spec (abort with a clear message).
-* Do not introduce any new dependencies.
-* All new files must be added to the appropriate directories so `mix test` and `docker compose up -d` succeed.
-* Write tests using `ExUnit` and `ProjectTracker.Repo` with the sandbox mode.
-
-**Output format**:  
-Provide a **patch** (diff) for each modified file, prefixed with the file path, e.g.:
 
 ```
---- a/lib/project_tracker/projects/project.ex
-+++ b/lib/project_tracker/projects/project.ex
+You are a full‑stack software engineer. Your job is to create a **complete, production‑ready codebase** for the “Project Tracker” web app described in the attached `spec.md`. The repository does not exist yet – you must generate **all files** (Elixir source, migrations, static HTML/JS, Dockerfile, docker‑compose.yml, README, tests, etc.) so that a developer can:
+
+1. Run `docker compose build && docker compose up -d` and have the service listening on **127.0.0.1:4000** (the host can expose it via Tailscale or any VPN).  
+2. Open `http://localhost:4000` in a browser and see the UI.  
+3. Use the UI to create projects, sub‑projects (only one level deep), tasks, change status, filter/sort, etc.  
+4. Run `mix test` inside the container (or locally) and see all tests pass.
+
+### Requirements (must be satisfied)
+
+* **Backend** – Elixir ≥ 1.16, Plug + Cowboy, Ecto with the `ecto_sqlite3` adapter.  
+* **Database** – SQLite file stored under a Docker volume (`/data/project_tracker.db`). Implement the schema and the depth‑constraint trigger exactly as described in `spec.md`.  
+* **API** – All endpoints under `/api/` must follow the table in `spec.md`, return JSON, include proper CORS headers, and use appropriate HTTP status codes. Validation rules (priority range, status enum, one‑level nesting) must be enforced both in Ecto changesets and the SQLite trigger.  
+* **Frontend** – Several static HTML pages plus a JS files. Use only vanilla JavaScript and the Fetch API. Implement:
+  * Header with priority slider, status filter dropdown, sort selector.  
+  * Project cards with priority badge, status badge, title, category, “Add Sub‑project”, “Add Task”, “Toggle Tasks”.  
+  * Inline status‑change dropdown that PATCHes the project.  
+  * Parent selector when creating a sub‑project (lists only top‑level projects).  
+  * Minimal CSS for badge colors (green = active, orange = on_hold, gray = completed).  
+* **Docker** – Multi‑stage build:
+  * Stage 1: `elixir:1.16-alpine` → compile the release.  
+  * Stage 2: `alpine:3.20` → copy the release, install `sqlite-libs` and `libstdc++`.  
+  * Container must run migrations automatically before starting the server.  
+  * Expose only `127.0.0.1:4000` (see `docker-compose.yml` example in the spec).  
+* **Testing** – Provide `ExUnit` tests covering the four mandatory cases listed in the spec (default status, depth constraint, status filter, status update). Tests must run with the default `mix test` command.  
+* **Documentation** – A `README.md` with build/run instructions, UI URL, brief API description, and a note about the one‑level sub‑project rule.  
+
+### Constraints & Style Guidelines  
+
+* **No new dependencies** beyond what is already listed in the spec (`plug_cowboy`, `jason`, `ecto_sql`, `ecto_sqlite3`).  
+* Follow standard Elixir conventions (snake_case, module naming, `mix format`).  
+* All JSON keys must be **snake_case** (e.g., `last_touched_at`).  
+* The SQLite trigger must use the exact SQL shown in the spec (abort with message *“Sub‑projects may only attach to top‑level projects”*).  
+* Do **not** expose any additional ports or network interfaces.  
+* The Dockerfile must be **multi‑stage** and **as small as possible** (≈ 30 MB runtime).  
+* The front‑end must be a **single static page**; do not use a bundler, React, Vue, etc.  
+* All code must be **self‑contained** – a developer should be able to clone the repo, run the two commands below, and have a working app.  
+
+### Output Format  
+
+Provide **git‑style patches** for every file you create or modify. For each new file, include the full content. Use the following header format for each file:
+
+```
+--- /dev/null
++++ b/<path/to/file>
 @@
-...
+<file contents>
 ```
 
-Also include the **full content** of any new file (migration, test, CSS snippet).  
-At the end, output a short **summary** of the steps a developer should run to verify the changes:
+For modified existing files (if any), use the classic diff header:
 
 ```
-# Commands
+--- a/<path/to/file>
++++ b/<path/to/file>
+@@
+<diff hunks>
+```
+
+After all patches, include a **short “Next steps”** block that a developer can copy‑paste to verify the implementation, e.g.:
+
+```
+# Verify
 mix deps.get
 mix ecto.migrate
 mix test
-docker compose build && docker compose up -d
+docker compose build && docker compose up -d   # binds to 127.0.0.1:4000
 ```
 
-Proceed to generate the patches. 
+### Deliverable  
+
+Generate the full set of patches and the “Next steps” block in a single response. Do not include any explanatory prose outside the required sections. The response must be ready for a developer to apply (e.g., using `git apply`) and then run the verification commands.  
+
+Proceed to generate the complete codebase. 
 ```
