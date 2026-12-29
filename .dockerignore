@@ -1,0 +1,9 @@
+.git
+_build
+deps
+cover
+doc
+priv/repo/*.db*
+*.md
+Dockerfile
+docker-compose*.yml

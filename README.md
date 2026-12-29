@@ -1,0 +1,82 @@
+# Project Tracker
+
+A single-user web app for keeping track of projects, sub-projects and tasks. It
+runs in one Docker container, stores everything in a SQLite file, and is
+reachable only from the machine it runs on.
+
+```
+ Browser ── http://localhost:4000
+    │
+    │  host port, published on 127.0.0.1 only
+    ▼
+┌─ Docker container ────────────────────────────┐
+│  Plug + Cowboy                                │
+│    /      static UI (HTML, CSS, vanilla JS)   │
+│    /api   JSON API ── Ecto ── SQLite          │
+└──────────────────────────────────│────────────┘
+                                   ▼
+             volume tracker-data: /data/project_tracker.db
+```
+
+## Run
+
+```sh
+docker compose build && docker compose up -d
+```
+
+Open <http://localhost:4000>. Migrations run automatically at startup.
+
+`docker compose down` stops the app and keeps your data. Adding `-v` deletes the
+data too.
+
+To reach it from other devices, forward the port with a VPN running on the host,
+for example `tailscale serve 4000`. The app has no login, so do not put it on a
+public network. The API sends no CORS headers, so browsers do not let other
+websites use it.
+
+## Rules
+
+- **Nesting is one level deep.** A sub-project cannot have sub-projects, and a
+  project that has sub-projects cannot be given a parent. Both the app and
+  SQLite triggers enforce this.
+- **Project status** is `active` (default), `on_hold` or `completed`.
+- **Priority** is 1 to 10, where 10 is the highest.
+- **Last touched** changes when a project or any of its tasks changes.
+
+## API
+
+Requests and responses are JSON. Errors look like `{"error": "message"}`.
+
+| Method | Path | Purpose | Success |
+|--------|------|---------|---------|
+| GET | `/api/projects` | List projects. Query: `sort` (`priority`, `category`, `updated_at`), `dir` (`asc`, `desc`), `minPriority`, `status` | `200 {projects}` |
+| POST | `/api/projects` | Create: `title`, `priority`, optional `category`, `parent_id`, `status` | `201 {project}` |
+| GET | `/api/projects/:id` | One project with its sub-projects and tasks. Query: `depth` (`0` leaves out sub-projects) | `200 {project, sub_projects, tasks}` |
+| PATCH | `/api/projects/:id` | Update any of the fields above | `200 {project}` |
+| DELETE | `/api/projects/:id` | Delete, including sub-projects and tasks | `204` |
+| GET | `/api/projects/:id/tasks` | List tasks. Query: `status` (`todo`, `in_progress`, `done`) | `200 {tasks}` |
+| POST | `/api/projects/:id/tasks` | Create: `description` | `201 {task}` |
+| PATCH | `/api/tasks/:task_id` | Update `description` or `status` | `200 {task}` |
+| DELETE | `/api/tasks/:task_id` | Delete | `204` |
+
+Without `dir`, `category` sorts ascending and the others descending.
+
+Error statuses: `400` malformed JSON or query parameter, `404` not found, `405`
+wrong method, `415` body is not JSON, `422` validation failed.
+
+## Develop
+
+With Elixir 1.16 on OTP 26 (the versions in the Docker image):
+
+```sh
+mix deps.get
+mix ecto.migrate
+mix run --no-halt   # http://localhost:4000
+mix test
+```
+
+Or run the tests without installing Elixir:
+
+```sh
+docker build --target test -t tracker-test . && docker run --rm tracker-test
+```

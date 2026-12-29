@@ -1,0 +1,11 @@
+services:
+  tracker:
+    build: .
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - tracker-data:/data # persists the SQLite file
+    environment:
+      - DATABASE_PATH=/data/project_tracker.db
+volumes:
+  tracker-data:

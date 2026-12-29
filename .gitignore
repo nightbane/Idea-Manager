@@ -1,0 +1,17 @@
+# Elixir
+/_build/
+/deps/
+/cover/
+/doc/
+*.beam
+*.ez
+erl_crash.dump
+
+# SQLite databases
+priv/repo/*.db
+priv/repo/*.db-shm
+priv/repo/*.db-wal
+
+# Docker
+docker-compose.override.yml
+.env

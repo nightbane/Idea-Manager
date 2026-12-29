@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project Tracker</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Project Tracker</h1>
+      <label>
+        Min priority <output id="priority-value" for="priority-filter">1</output>
+        <input type="range" id="priority-filter" min="1" max="10" value="1" autocomplete="off">
+      </label>
+      <label>
+        Status
+        <select id="status-filter" autocomplete="off">
+          <option value="">All</option>
+          <option value="active">Active</option>
+          <option value="on_hold">On Hold</option>
+          <option value="completed">Completed</option>
+        </select>
+      </label>
+      <label>
+        Sort by
+        <select id="sort" autocomplete="off">
+          <option value="priority">Priority</option>
+          <option value="category">Category</option>
+          <option value="updated_at">Last touched</option>
+        </select>
+      </label>
+      <button type="button" id="new-project" class="primary">New Project</button>
+    </header>
+
+    <main>
+      <p id="error" role="alert" hidden></p>
+      <p id="empty" hidden></p>
+      <div id="projects"></div>
+    </main>
+
+    <dialog id="project-dialog" aria-labelledby="dialog-title">
+      <form id="project-form">
+        <h2 id="dialog-title">Create Project</h2>
+        <label>Title <input name="title" required autocomplete="off"></label>
+        <label>Priority (1–10) <input name="priority" type="number" min="1" max="10" value="5" required></label>
+        <label>Category <input name="category" placeholder="Optional" autocomplete="off"></label>
+        <label>Parent project <select name="parent_id"></select></label>
+        <label>
+          Status
+          <select name="status">
+            <option value="active">Active</option>
+            <option value="on_hold">On Hold</option>
+            <option value="completed">Completed</option>
+          </select>
+        </label>
+        <p id="form-error" role="alert" hidden></p>
+        <div class="buttons">
+          <button type="button" id="cancel-project">Cancel</button>
+          <button type="submit" id="save-project" class="primary">Create</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
