@@ -26,6 +26,7 @@ docker compose build && docker compose up -d
 
 Open <http://localhost:4000>. Migrations run automatically at startup.
 
+The app starts again after a reboot, as long as Docker itself starts at boot.
 `docker compose down` stops the app and keeps your data. Adding `-v` deletes the
 data too.
 
